@@ -1,0 +1,140 @@
+ecommerce-catalog/
+│
+├── server.js
+├── models/
+│   └── Product.js
+└── routes/
+    └── productRoutes.js
+npm init -y
+npm install express mongoose
+const express = require('express');
+const mongoose = require('mongoose');
+const productRoutes = require('./routes/productRoutes');
+
+const app = express();
+app.use(express.json());
+
+// MongoDB connection
+mongoose.connect('mongodb://127.0.0.1:27017/ecommerceDB', {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => console.log('✅ MongoDB Connected'))
+.catch(err => console.error('MongoDB Connection Error:', err));
+
+// Routes
+app.use('/api/products', productRoutes);
+
+// Start server
+const PORT = 4000;
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+const mongoose = require('mongoose');
+
+// Product Variant Schema (nested inside product)
+const variantSchema = new mongoose.Schema({
+  color: String,
+  size: String,
+  price: Number,
+  stock: Number,
+}, { _id: false });
+
+// Product Schema (nested inside category)
+const productSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  description: String,
+  variants: [variantSchema],
+}, { _id: false });
+
+// Category Schema (main collection)
+const categorySchema = new mongoose.Schema({
+  categoryName: { type: String, required: true },
+  products: [productSchema]
+});
+
+module.exports = mongoose.model('Category', categorySchema);
+const express = require('express');
+const router = express.Router();
+const Category = require('../models/Product');
+
+// Create new category with products
+router.post('/', async (req, res) => {
+  try {
+    const category = new Category(req.body);
+    await category.save();
+    res.status(201).json({ message: 'Category created successfully', category });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Get all categories with products
+router.get('/', async (req, res) => {
+  try {
+    const categories = await Category.find();
+    res.json(categories);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Add product to existing category
+router.post('/:categoryId/products', async (req, res) => {
+  try {
+    const category = await Category.findById(req.params.categoryId);
+    if (!category) return res.status(404).json({ error: 'Category not found' });
+
+    category.products.push(req.body);
+    await category.save();
+    res.json({ message: 'Product added successfully', category });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Get specific category by ID
+router.get('/:id', async (req, res) => {
+  try {
+    const category = await Category.findById(req.params.id);
+    if (!category) return res.status(404).json({ error: 'Category not found' });
+    res.json(category);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+module.exports = router;
+{
+  "categoryName": "Electronics",
+  "products": [
+    {
+      "name": "Smartphone",
+      "description": "Latest 5G smartphone",
+      "variants": [
+        { "color": "Black", "size": "128GB", "price": 49999, "stock": 25 },
+        { "color": "Blue", "size": "256GB", "price": 54999, "stock": 15 }
+      ]
+    },
+    {
+      "name": "Smartwatch",
+      "description": "Fitness tracker with heart rate monitor",
+      "variants": [
+        { "color": "Silver", "size": "Standard", "price": 9999, "stock": 50 }
+      ]
+    }
+  ]
+}
+{
+  "_id": "674e55d40c0f123456789abc",
+  "categoryName": "Electronics",
+  "products": [
+    {
+      "name": "Smartphone",
+      "description": "Latest 5G smartphone",
+      "variants": [
+        { "color": "Black", "size": "128GB", "price": 49999, "stock": 25 },
+        { "color": "Blue", "size": "256GB", "price": 54999, "stock": 15 }
+      ]
+    }
+  ]
+}
+
